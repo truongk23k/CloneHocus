@@ -1,0 +1,1088 @@
+
+<title>CloneHocus — Production Plan</title>
+<meta name="description" content="Production roadmap for cloning Hocus in Unity: 9 phases from foundation to ship, data-driven and level-editor-ready.">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #08090D;
+  --s1:      #0F1118;
+  --s2:      #151823;
+  --s3:      #1B2030;
+  --border:  #1E2438;
+  --border2: #28304A;
+  --text:    #B8C4DF;
+  --muted:   #4E5872;
+  --muted2:  #39425E;
+  --white:   #E4EAF8;
+
+  --blue:    #4D7BF3;
+  --blue-bg: rgba(77,123,243,0.08);
+  --teal:    #22C4B0;
+  --teal-bg: rgba(34,196,176,0.07);
+  --gold:    #F0B429;
+  --gold-bg: rgba(240,180,41,0.07);
+  --red:     #E84E3A;
+  --red-bg:  rgba(232,78,58,0.07);
+  --green:   #3ECF8E;
+  --green-bg:rgba(62,207,142,0.07);
+  --purple:  #9B6EF3;
+  --purple-bg:rgba(155,110,243,0.08);
+
+  --p0: #4D7BF3;  /* Foundation */
+  --p1: #22C4B0;  /* Data Layer */
+  --p2: #9B6EF3;  /* Rendering */
+  --p3: #E84E3A;  /* Core Gameplay */
+  --p4: #F0B429;  /* Scene Mgmt */
+  --p5: #3ECF8E;  /* UI */
+  --p6: #F0B429;  /* Level Editor */
+  --p7: #22C4B0;  /* Content */
+  --p8: #9B6EF3;  /* Polish */
+
+  --mono: 'Courier New', Courier, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ── LAYOUT ── */
+.shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--border);
+  padding: 22px 40px;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.hdr-eye {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hdr-title {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 0.03em;
+}
+.hdr-badges {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+.badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: var(--s2);
+  border: 1px solid var(--border2);
+  color: var(--muted);
+}
+
+/* ── SIDEBAR ── */
+nav {
+  border-right: 1px solid var(--border);
+  padding: 24px 0 24px;
+  position: sticky;
+  top: 57px;
+  height: calc(100vh - 57px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  padding: 14px 20px 6px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 20px;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+nav a:hover { color: var(--text); }
+nav a.active { color: var(--white); background: rgba(255,255,255,0.03); }
+.nav-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── MAIN ── */
+main { padding: 40px 52px 80px; max-width: 1000px; }
+
+/* ── OVERVIEW STRIP ── */
+.overview-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 48px;
+}
+.ov-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 12px 14px;
+  cursor: default;
+}
+.ov-phase-num {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.ov-phase-name {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.ov-days {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ── TIMELINE ── */
+.timeline { position: relative; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--border2), transparent);
+}
+
+/* ── PHASE BLOCK ── */
+.phase {
+  position: relative;
+  margin-bottom: 56px;
+  padding-left: 52px;
+}
+.phase-dot {
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  width: 17px; height: 17px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--border2);
+  z-index: 1;
+}
+.phase-header {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.phase-num {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.phase-name {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.phase-duration {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: var(--s2);
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  margin-left: auto;
+}
+
+.phase-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .phase-body { grid-template-columns: 1fr; }
+}
+
+.phase-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 16px 18px;
+}
+.phase-card.wide {
+  grid-column: 1 / -1;
+}
+.card-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── TASKS ── */
+.task-list { list-style: none; padding: 0; }
+.task-list li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.task-list li:last-child { border-bottom: none; }
+.task-check {
+  width: 14px; height: 14px;
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  background: var(--s2);
+}
+.task-list .sub {
+  padding-left: 24px;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: none;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.task-list .sub .task-check {
+  border-color: var(--border);
+  background: transparent;
+}
+.task-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: center;
+}
+
+/* ── RISK TABLE ── */
+.risk-row {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  align-items: flex-start;
+}
+.risk-row:last-child { border-bottom: none; }
+.risk-pill {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.risk-high  { background: var(--red-bg);  border: 1px solid rgba(232,78,58,0.3);  color: var(--red); }
+.risk-med   { background: var(--gold-bg); border: 1px solid rgba(240,180,41,0.3); color: var(--gold); }
+.risk-low   { background: var(--green-bg);border: 1px solid rgba(62,207,142,0.3); color: var(--green); }
+
+/* ── DEPS ── */
+.dep-list { list-style: none; padding: 0; }
+.dep-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.dep-list li:last-child { border-bottom: none; }
+.dep-list li::before {
+  content: '↳';
+  color: var(--muted2);
+  font-family: var(--mono);
+}
+code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--teal);
+  background: var(--s3);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+/* ── DELIVERABLES ── */
+.deliverable-list { list-style: none; padding: 0; }
+.deliverable-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.deliverable-list li:last-child { border-bottom: none; }
+.del-icon {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── OBJECTIVE CALLOUT ── */
+.objective {
+  border-left: 3px solid;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 0 3px 3px 0;
+  font-size: 13.5px;
+  grid-column: 1 / -1;
+  line-height: 1.6;
+}
+.objective strong { color: var(--white); }
+
+/* ── MISC ── */
+p { max-width: 68ch; margin-bottom: 12px; font-size: 13.5px; }
+strong { color: var(--white); }
+em { color: var(--teal); font-style: normal; }
+
+a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+@media (max-width: 820px) {
+  .shell { grid-template-columns: 1fr; }
+  nav { display: none; }
+  main { padding: 28px 20px 60px; }
+  header { padding: 18px 20px; }
+  .overview-strip { grid-template-columns: repeat(3, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="shell">
+
+<!-- ── HEADER ── -->
+<header>
+  <div>
+    <div class="hdr-eye">Production Plan</div>
+    <div class="hdr-title">CloneHocus — Unity Roadmap</div>
+  </div>
+  <div class="hdr-badges">
+    <span class="badge">Based on GDD v0.1</span>
+    <span class="badge">9 Phases</span>
+    <span class="badge">~28 days</span>
+  </div>
+</header>
+
+<!-- ── SIDEBAR ── -->
+<nav id="sidebar">
+  <div class="nav-label">Phases</div>
+  <a href="#p0"><span class="nav-dot" style="background:var(--p0)"></span>P0 — Foundation</a>
+  <a href="#p1"><span class="nav-dot" style="background:var(--p1)"></span>P1 — Data Layer</a>
+  <a href="#p2"><span class="nav-dot" style="background:var(--p2)"></span>P2 — Rendering</a>
+  <a href="#p3"><span class="nav-dot" style="background:var(--p3)"></span>P3 — Core Gameplay</a>
+  <a href="#p4"><span class="nav-dot" style="background:var(--p4)"></span>P4 — Scene Mgmt</a>
+  <a href="#p5"><span class="nav-dot" style="background:var(--p5)"></span>P5 — UI Layer</a>
+  <a href="#p6"><span class="nav-dot" style="background:var(--p6)"></span>P6 — Level Editor</a>
+  <a href="#p7"><span class="nav-dot" style="background:var(--p7)"></span>P7 — Content</a>
+  <a href="#p8"><span class="nav-dot" style="background:var(--p8)"></span>P8 — Polish & Ship</a>
+  <div class="nav-label">Reference</div>
+  <a href="#p0">↑ Top</a>
+</nav>
+
+<!-- ── MAIN ── -->
+<main>
+
+  <!-- OVERVIEW STRIP -->
+  <div class="overview-strip">
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p0)">P0</div><div class="ov-phase-name">Foundation</div><div class="ov-days">2 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p1)">P1</div><div class="ov-phase-name">Data Layer</div><div class="ov-days">3 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p2)">P2</div><div class="ov-phase-name">Rendering</div><div class="ov-days">3 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p3)">P3</div><div class="ov-phase-name">Core Gameplay</div><div class="ov-days">5 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p4)">P4</div><div class="ov-phase-name">Scene Mgmt</div><div class="ov-days">2 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p5)">P5</div><div class="ov-phase-name">UI Layer</div><div class="ov-days">3 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p6)">P6</div><div class="ov-phase-name">Level Editor</div><div class="ov-days">5 days</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p7)">P7</div><div class="ov-phase-name">Content</div><div class="ov-days">ongoing</div></div>
+    <div class="ov-card"><div class="ov-phase-num" style="color:var(--p8)">P8</div><div class="ov-phase-name">Polish & Ship</div><div class="ov-days">5 days</div></div>
+  </div>
+
+  <div class="timeline">
+
+    <!-- ══════════════════════════════════════
+         P0 — FOUNDATION
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p0">
+      <div class="phase-dot" style="background:var(--p0)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p0)">Phase 0</span>
+        <span class="phase-name">Foundation &amp; Infrastructure</span>
+        <span class="phase-duration">~2 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p0); background:var(--blue-bg)">
+          Thiết lập project sạch, folder convention, packages, Git, và assembly definitions. Mọi phase sau đều build trên foundation này — sai ở đây thì refactor tốn công.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Tạo Unity project (URP, 2022.3 LTS)</li>
+            <li><span class="task-check"></span>Thiết lập folder structure chuẩn</li>
+            <li class="sub"><span class="task-check"></span><code>Assets/Scripts/Runtime/</code></li>
+            <li class="sub"><span class="task-check"></span><code>Assets/Scripts/Editor/</code></li>
+            <li class="sub"><span class="task-check"></span><code>Assets/Data/Levels/</code></li>
+            <li class="sub"><span class="task-check"></span><code>Assets/Art/Materials/</code></li>
+            <li class="sub"><span class="task-check"></span><code>Assets/Prefabs/</code></li>
+            <li><span class="task-check"></span>Tạo Assembly Definitions (<code>Hocus.Runtime</code>, <code>Hocus.Editor</code>)</li>
+            <li><span class="task-check"></span>Add packages: TextMeshPro, Input System (new)</li>
+            <li><span class="task-check"></span>Khởi tạo Git repo + <code>.gitignore</code> cho Unity</li>
+            <li><span class="task-check"></span>Cấu hình Editor settings: orthographic default, color space Linear</li>
+            <li><span class="task-check"></span>Tạo <code>Bootstrap.unity</code> scene trống</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Dependencies</div>
+          <ul class="dep-list">
+            <li>Không có — đây là phase đầu tiên</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Deliverables</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p0)"></span>Unity project chạy được, folder sạch</li>
+            <li><span class="del-icon" style="background:var(--p0)"></span>Assembly definitions tách Editor/Runtime</li>
+            <li><span class="del-icon" style="background:var(--p0)"></span>Git repo với initial commit</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Package conflicts — dùng Unity 2022.3 LTS tránh breaking changes</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Assembly definition sai reference gây compile error ở phase sau — test ngay sau khi tạo</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P1 — DATA LAYER
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p1">
+      <div class="phase-dot" style="background:var(--p1)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p1)">Phase 1</span>
+        <span class="phase-name">Data Layer</span>
+        <span class="phase-duration">~3 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p1); background:var(--teal-bg)">
+          Build toàn bộ data schema trước khi viết bất kỳ gameplay code nào. <strong>Data-driven từ ngày đầu</strong> — <code>LevelData</code>, <code>LevelGraph</code>, <code>LevelRegistry</code>, validator. Đây là xương sống cho level editor và content pipeline sau này.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Implement <code>NodeData</code> + <code>EdgeData</code> structs</li>
+            <li><span class="task-check"></span>Implement <code>LevelData</code> ScriptableObject đầy đủ</li>
+            <li class="sub"><span class="task-check"></span>nodes[], edges[], startNodeId, goalNodeId, optimalMoves</li>
+            <li class="sub"><span class="task-check"></span>chapter, orderInChapter, displayName, id</li>
+            <li><span class="task-check"></span>Implement <code>LevelGraph</code> runtime class (adjacency list)</li>
+            <li class="sub"><span class="task-check"></span>Build từ LevelData khi level load</li>
+            <li class="sub"><span class="task-check"></span>Method: <code>GetNeighbors(nodeId)</code></li>
+            <li class="sub"><span class="task-check"></span>Method: <code>IsConnected(a, b)</code></li>
+            <li><span class="task-check"></span>Implement <code>LevelRegistry</code> ScriptableObject</li>
+            <li class="sub"><span class="task-check"></span>Ordered list toàn bộ LevelData</li>
+            <li class="sub"><span class="task-check"></span>Method: <code>GetLevel(index)</code>, <code>GetNextLevel(current)</code></li>
+            <li><span class="task-check"></span>Implement BFS solver (<code>LevelSolver.cs</code>)</li>
+            <li class="sub"><span class="task-check"></span>Tính optimal moves tự động</li>
+            <li class="sub"><span class="task-check"></span>Check reachability (goal có đạt được không)</li>
+            <li><span class="task-check"></span>Implement <code>LevelValidator</code> (Editor-only)</li>
+            <li class="sub"><span class="task-check"></span>6 rules từ GDD §11</li>
+            <li class="sub"><span class="task-check"></span>Chạy auto khi save asset (<code>AssetPostprocessor</code>)</li>
+            <li><span class="task-check"></span>JSON serialization: <code>LevelData → JSON string</code> và ngược lại</li>
+            <li><span class="task-check"></span>Compact string encoding cho level sharing</li>
+            <li><span class="task-check"></span>Tạo 2–3 level test assets thủ công để verify</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Systems Involved</div>
+          <ul class="dep-list">
+            <li><code>LevelData.cs</code> — ScriptableObject schema</li>
+            <li><code>LevelGraph.cs</code> — Runtime graph representation</li>
+            <li><code>LevelRegistry.cs</code> — Content registry</li>
+            <li><code>LevelSolver.cs</code> — BFS pathfinder</li>
+            <li><code>LevelValidator.cs</code> — Editor validation</li>
+            <li><code>LevelSerializer.cs</code> — JSON / compact string</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Dependencies</div>
+          <ul class="dep-list">
+            <li>P0 hoàn thành (folder + Assembly Defs)</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>Schema thay đổi muộn sẽ corrupt existing .asset files — <strong>finalize schema trước khi tạo level content</strong></div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>BFS solver chậm trên level lớn — dùng adjacency list, không phải matrix</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Compact string format edge case — viết unit test ngay</div>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Deliverables</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p1)"></span>LevelData ScriptableObject có thể tạo trong Editor</li>
+            <li><span class="del-icon" style="background:var(--p1)"></span>LevelGraph runtime hoạt động đúng</li>
+            <li><span class="del-icon" style="background:var(--p1)"></span>Validator chạy auto khi save asset</li>
+            <li><span class="del-icon" style="background:var(--p1)"></span>3 test levels hợp lệ trong LevelRegistry</li>
+            <li><span class="del-icon" style="background:var(--p1)"></span>JSON roundtrip không mất data</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P2 — RENDERING
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p2">
+      <div class="phase-dot" style="background:var(--p2)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p2)">Phase 2</span>
+        <span class="phase-name">Rendering Foundation</span>
+        <span class="phase-duration">~3 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p2); background:var(--purple-bg)">
+          Thiết lập <strong>isometric camera chuẩn</strong>, render pipeline cho level geometry, và Painter's Algorithm sort. Đây là phase quan trọng nhất về mặt visual — nếu camera sai, toàn bộ illusion sẽ không hoạt động.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Thiết lập Camera: Orthographic, X=35.264°, Y=45°, Z=0°</li>
+            <li><span class="task-check"></span>Implement <code>IsometricCamera.cs</code></li>
+            <li class="sub"><span class="task-check"></span><code>FitToLevel(LevelGraph)</code> — tính AABB, căn chỉnh ortho size</li>
+            <li class="sub"><span class="task-check"></span>Lerp camera về vị trí mới (0.35s)</li>
+            <li><span class="task-check"></span>Tạo Node prefab (placeholder cube/tile)</li>
+            <li><span class="task-check"></span>Tạo Edge prefab (placeholder cylinder/box)</li>
+            <li><span class="task-check"></span>Implement <code>LevelRenderer.cs</code> — instantiate geometry từ LevelData</li>
+            <li class="sub"><span class="task-check"></span>Spawn node prefabs tại worldPos</li>
+            <li class="sub"><span class="task-check"></span>Spawn edge prefabs giữa các node pairs</li>
+            <li class="sub"><span class="task-check"></span>Scale/rotate edge để khớp khoảng cách</li>
+            <li><span class="task-check"></span>Implement Painter's Algorithm sort (<code>x+y+z</code> depth key)</li>
+            <li class="sub"><span class="task-check"></span>Custom SortingGroup hoặc manual Z-order</li>
+            <li class="sub"><span class="task-check"></span>Verify với test level có overlapping geometry</li>
+            <li><span class="task-check"></span>Verify toàn bộ với 3 test levels từ P1</li>
+            <li><span class="task-check"></span>Screenshot comparison với game gốc Hocus</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Systems Involved</div>
+          <ul class="dep-list">
+            <li><code>IsometricCamera.cs</code> — Camera framing</li>
+            <li><code>LevelRenderer.cs</code> — Geometry instantiation</li>
+            <li><code>NodeView.cs</code> — Node visual component</li>
+            <li><code>EdgeView.cs</code> — Edge visual component</li>
+            <li><code>IsoDepthSorter.cs</code> — Painter's sort</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Dependencies</div>
+          <ul class="dep-list">
+            <li>P1: LevelData + LevelGraph phải hoạt động</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>Render order sai — overlapping geometry bị vẽ ngược, lộ depth. Test kỹ với level có impossible links</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>Camera angle không đúng chuẩn isometric — đo lại bằng arctan(1/√2) = 35.2644°, không phải 35°</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Edge orientation sai khi 2 nodes ở độ cao khác nhau — cần tính direction vector chính xác</div>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Deliverables</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p2)"></span>Level hiển thị đúng isometric từ 3 test assets</li>
+            <li><span class="del-icon" style="background:var(--p2)"></span>Camera auto-fit không clip geometry</li>
+            <li><span class="del-icon" style="background:var(--p2)"></span>Impossible link trông "impossible" trên screen</li>
+            <li><span class="del-icon" style="background:var(--p2)"></span>Depth sort đúng, không z-fighting</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P3 — CORE GAMEPLAY
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p3">
+      <div class="phase-dot" style="background:var(--p3)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p3)">Phase 3</span>
+        <span class="phase-name">Core Gameplay</span>
+        <span class="phase-duration">~5 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p3); background:var(--red-bg)">
+          Implement toàn bộ gameplay loop: input → graph traversal → cube animation → win detection → reset/undo. Sau phase này, game phải <strong>hoàn toàn chơi được</strong> — dù xấu UI, dù placeholder art.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks — Input &amp; Traversal</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Setup Unity Input System (new) với Input Actions asset</li>
+            <li class="sub"><span class="task-check"></span>Action: <code>Tap/Click</code> (pointer position)</li>
+            <li class="sub"><span class="task-check"></span>Action: <code>Reset</code> (R key, two-finger tap)</li>
+            <li class="sub"><span class="task-check"></span>Action: <code>Undo</code> (Z key)</li>
+            <li><span class="task-check"></span>Implement <code>NodeInputDetector.cs</code> — raycast để xác định node/edge được tap</li>
+            <li><span class="task-check"></span>Implement <code>CubeController.cs</code></li>
+            <li class="sub"><span class="task-check"></span>State machine: <code>Idle | Moving | Won</code></li>
+            <li class="sub"><span class="task-check"></span>Validate move: <code>LevelGraph.IsConnected(current, target)</code></li>
+            <li class="sub"><span class="task-check"></span>Block input trong khi đang move</li>
+            <li class="sub"><span class="task-check"></span>Move history stack cho Undo</li>
+            <li><span class="task-check"></span>Cube slide animation (lerp, 0.18s, EaseInOut)</li>
+            <li><span class="task-check"></span>Move counter (silent, không hiện)</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks — Win / Reset / Undo</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Win detection: check <code>currentNode == goalNodeId</code> sau khi animation hoàn tất</li>
+            <li><span class="task-check"></span>Win sequence: goal node pulse → cube glow → delay 0.5s → show win panel</li>
+            <li><span class="task-check"></span>Reset: instant teleport về startNode, clear move history, không animation</li>
+            <li><span class="task-check"></span>Undo: pop move history, slide cube trở lại previous node</li>
+            <li><span class="task-check"></span>Implement <code>LevelSession.cs</code> — track state của một lần chơi</li>
+            <li class="sub"><span class="task-check"></span>moveCount, startTime, currentNode</li>
+            <li class="sub"><span class="task-check"></span>Event: <code>OnLevelComplete(moveCount)</code></li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Systems Involved</div>
+          <ul class="dep-list">
+            <li><code>CubeController.cs</code> — Player movement logic</li>
+            <li><code>NodeInputDetector.cs</code> — Input → node mapping</li>
+            <li><code>LevelSession.cs</code> — Session state</li>
+            <li><code>WinHandler.cs</code> — Win sequence</li>
+            <li><code>InputActions.inputactions</code> — New Input System</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Dependencies</div>
+          <ul class="dep-list">
+            <li>P1: LevelGraph.IsConnected() phải hoạt động</li>
+            <li>P2: NodeView phải có Collider để raycast</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>Tap trúng node sai vì screen-space overlap — <strong>dùng graph adjacency, không phải distance</strong>. Nếu raycast hit node không adjacent thì từ chối move</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Input queue race condition — block tất cả input trong khi cube đang animate, chỉ queue 1 input</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Undo stack không đồng bộ với visual — luôn drive position từ stack, không từ animation state</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Win detect fire sớm (trước khi animation xong) — check trong <code>OnAnimationComplete</code> callback</div>
+        </div>
+
+        <div class="phase-card wide">
+          <div class="card-label">Deliverables</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p3)"></span>Cube di chuyển đúng theo graph — không thể move tới node không adjacent</li>
+            <li><span class="del-icon" style="background:var(--p3)"></span>Win detection hoạt động, sequence chạy</li>
+            <li><span class="del-icon" style="background:var(--p3)"></span>Reset instant, Undo đúng</li>
+            <li><span class="del-icon" style="background:var(--p3)"></span>Game chơi được end-to-end trên 3 test levels</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P4 — SCENE MANAGEMENT
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p4">
+      <div class="phase-dot" style="background:var(--p4)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p4)">Phase 4</span>
+        <span class="phase-name">Scene &amp; Game Management</span>
+        <span class="phase-duration">~2 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p4); background:var(--gold-bg)">
+          Wiring toàn bộ flow: Bootstrap → MainMenu → Game → Win → Next Level. Save system, persistent singletons, và level loading pipeline.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Bootstrap scene: <code>GameManager</code> singleton (DontDestroyOnLoad)</li>
+            <li><span class="task-check"></span><code>GameManager</code>: giữ <code>CurrentLevel</code> ref, điều phối scene transitions</li>
+            <li><span class="task-check"></span>Implement <code>SceneLoader.cs</code> — wrapper async scene load với loading overlay</li>
+            <li><span class="task-check"></span>Implement <code>LevelLoader.cs</code> — trong Game scene, instantiate/destroy level prefab từ LevelData</li>
+            <li class="sub"><span class="task-check"></span>Destroy current level geometry</li>
+            <li class="sub"><span class="task-check"></span>Instantiate mới từ LevelData</li>
+            <li class="sub"><span class="task-check"></span>Trigger camera refit</li>
+            <li class="sub"><span class="task-check"></span>Khởi tạo LevelSession mới</li>
+            <li><span class="task-check"></span>Implement <code>SaveSystem.cs</code> (PlayerPrefs)</li>
+            <li class="sub"><span class="task-check"></span><code>SetLevelSolved(levelId)</code></li>
+            <li class="sub"><span class="task-check"></span><code>SetLevelStars(levelId, stars)</code></li>
+            <li class="sub"><span class="task-check"></span><code>IsLevelUnlocked(levelId)</code></li>
+            <li><span class="task-check"></span>Tạo MainMenu scene placeholder (chỉ cần button "Play")</li>
+            <li><span class="task-check"></span>Verify full flow: Launch → Menu → Play Level → Win → Next Level</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Dependencies</div>
+          <ul class="dep-list">
+            <li>P3: LevelSession.OnLevelComplete event</li>
+            <li>P2: LevelRenderer, IsometricCamera</li>
+            <li>P1: LevelRegistry để lấy next level</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Memory leak nếu LevelRenderer không destroy hết geometry — dùng parent transform và DestroyImmediate trong editor</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>PlayerPrefs bị clear khi reinstall — acceptable cho dev; upgrade path đã định sẵn trong GDD</div>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Deliverables</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p4)"></span>Full flow không crash, không memory leak</li>
+            <li><span class="del-icon" style="background:var(--p4)"></span>Progress persist qua session restart</li>
+            <li><span class="del-icon" style="background:var(--p4)"></span>Next level load đúng, camera refit</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P5 — UI LAYER
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p5">
+      <div class="phase-dot" style="background:var(--p5)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p5)">Phase 5</span>
+        <span class="phase-name">UI Layer</span>
+        <span class="phase-duration">~3 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p5); background:var(--green-bg)">
+          Build UI đủ dùng — HUD minimal, win panel, chapter/level select. Tuân thủ thiết kế zen: <strong>không hiện move counter trong gameplay</strong>, không gây pressure.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>In-game HUD (Canvas, Screen Space Overlay)</li>
+            <li class="sub"><span class="task-check"></span>Level name/number (top center, TMP)</li>
+            <li class="sub"><span class="task-check"></span>Reset button (top right)</li>
+            <li class="sub"><span class="task-check"></span>Undo button (top right)</li>
+            <li class="sub"><span class="task-check"></span>Menu button (top left)</li>
+            <li><span class="task-check"></span>Win Panel (slide in từ bottom)</li>
+            <li class="sub"><span class="task-check"></span>Level name, "Next Level" button, "Replay", "Levels"</li>
+            <li class="sub"><span class="task-check"></span>Move count hiển thị sau khi win</li>
+            <li class="sub"><span class="task-check"></span>Star rating (nếu implement)</li>
+            <li><span class="task-check"></span>Chapter Select screen</li>
+            <li class="sub"><span class="task-check"></span>Grid của level cards (số + lock state)</li>
+            <li class="sub"><span class="task-check"></span>Hiện stars đã đạt</li>
+            <li><span class="task-check"></span>Settings panel (âm lượng, về menu)</li>
+            <li><span class="task-check"></span>Transition animations (tween, không dùng Animator cho simple UI)</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Dependencies</div>
+          <ul class="dep-list">
+            <li>P4: SaveSystem để hiện unlock/star state</li>
+            <li>P3: LevelSession.OnLevelComplete để trigger win panel</li>
+            <li>P1: LevelRegistry để build chapter select grid</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Canvas depth clipping với isometric geometry — dùng Screen Space Overlay, không World Space</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Safe area padding cho notch devices — dùng <code>Screen.safeArea</code> để offset canvas</div>
+        </div>
+
+        <div class="phase-card wide">
+          <div class="card-label">Deliverables</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p5)"></span>HUD không che geometry level</li>
+            <li><span class="del-icon" style="background:var(--p5)"></span>Win panel animate đúng, buttons hoạt động</li>
+            <li><span class="del-icon" style="background:var(--p5)"></span>Chapter select hiện đúng lock/unlock state</li>
+            <li><span class="del-icon" style="background:var(--p5)"></span>Game playable end-to-end với UI thật</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P6 — LEVEL EDITOR
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p6">
+      <div class="phase-dot" style="background:var(--p6)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p6)">Phase 6</span>
+        <span class="phase-name">Level Editor Tooling</span>
+        <span class="phase-duration">~5 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p6); background:var(--gold-bg)">
+          Build in-engine level editor để content pipeline scalable. <strong>Không tạo level bằng tay trong Inspector</strong>. Editor là investment cho toàn bộ content sau này — 100 levels không thể làm bằng tay.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks — Editor Window</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Custom <code>EditorWindow</code>: <code>LevelEditorWindow.cs</code></li>
+            <li class="sub"><span class="task-check"></span>Open via Menu: <code>Hocus / Level Editor</code></li>
+            <li class="sub"><span class="task-check"></span>Left panel: Node list, Edge list</li>
+            <li class="sub"><span class="task-check"></span>Right panel: Selected element properties</li>
+            <li class="sub"><span class="task-check"></span>Bottom: Validate button, Save button, Export JSON</li>
+            <li><span class="task-check"></span>Scene View overlay cho level editing</li>
+            <li class="sub"><span class="task-check"></span>Click vào grid cell → thêm node</li>
+            <li class="sub"><span class="task-check"></span>Click-drag giữa 2 nodes → thêm edge</li>
+            <li class="sub"><span class="task-check"></span>Right-click → delete node/edge</li>
+            <li class="sub"><span class="task-check"></span>Hiện isometric preview real-time</li>
+            <li><span class="task-check"></span>Node properties: set làm Start / Goal</li>
+            <li><span class="task-check"></span>Highlight "impossible links" tự động (nodes cùng screen-pos, khác height)</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks — Workflow</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>New Level wizard: nhập tên, chapter, order → tạo .asset file</li>
+            <li><span class="task-check"></span>Auto-assign vào LevelRegistry đúng vị trí</li>
+            <li><span class="task-check"></span>Run BFS solver inline → hiện optimal path overlay</li>
+            <li><span class="task-check"></span>Validation panel: hiện tất cả lỗi/warning ngay trong editor window</li>
+            <li><span class="task-check"></span>Import JSON → tạo LevelData asset</li>
+            <li><span class="task-check"></span>Export LevelData → compact string (copy to clipboard)</li>
+            <li><span class="task-check"></span>Play Test button: load level này ngay vào Play mode</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Dependencies</div>
+          <ul class="dep-list">
+            <li>P1: LevelData schema, LevelValidator, LevelSolver</li>
+            <li>P2: LevelRenderer cho preview trong Scene View</li>
+            <li>P4: LevelLoader để "Play Test" hoạt động</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>Undo/Redo của Unity Editor có thể conflict với custom tool — dùng <code>Undo.RecordObject</code> đúng cách cho mọi thay đổi</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Scene View picking conflict với Unity's default gizmos — override <code>OnSceneGUI</code> và consume event</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Editor window state mất khi recompile — serialize state vào EditorPrefs hoặc ScriptableSingleton</div>
+        </div>
+
+        <div class="phase-card wide">
+          <div class="card-label">Deliverables — Gate để unlock P7</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p6)"></span>Tạo level mới từ zero trong &lt;5 phút bằng editor tool</li>
+            <li><span class="del-icon" style="background:var(--p6)"></span>Validation chạy ngay trong editor window</li>
+            <li><span class="del-icon" style="background:var(--p6)"></span>BFS solver hiện optimal path overlay</li>
+            <li><span class="del-icon" style="background:var(--p6)"></span>"Play Test" button load level trực tiếp</li>
+            <li><span class="del-icon" style="background:var(--p6)"></span>JSON import/export hoạt động 2 chiều</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P7 — CONTENT
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p7">
+      <div class="phase-dot" style="background:var(--p7)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p7)">Phase 7</span>
+        <span class="phase-name">Content Creation</span>
+        <span class="phase-duration">Ongoing (parallel với P8)</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p7); background:var(--teal-bg)">
+          Dùng level editor từ P6 để tạo đủ content cho v1. Mục tiêu: <strong>25 levels hoàn chỉnh</strong> (Chapter 1 + 2) trước khi ship alpha. Tutorial phải đặc biệt chú ý — đây là first impression.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Content Targets — v1 Alpha</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span><strong>Tutorial</strong>: 3 levels (hand-hold, 1 impossible link mỗi level)</li>
+            <li><span class="task-check"></span><strong>Chapter 1</strong>: 10 levels (Easy, giới thiệu dead ends)</li>
+            <li><span class="task-check"></span><strong>Chapter 2</strong>: 12 levels (Medium, giới thiệu cycles)</li>
+            <li><span class="task-check"></span>Mỗi level qua validator không lỗi</li>
+            <li><span class="task-check"></span>Mỗi level được playtest bởi ít nhất 1 người ngoài</li>
+            <li><span class="task-check"></span>Ghi lại optimal moves cho star system</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Level Design Process</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Sketch trên giấy hoặc grid tool trước</li>
+            <li><span class="task-check"></span>Build trong Level Editor, verify BFS path</li>
+            <li><span class="task-check"></span>Playtest — mục tiêu: người chơi lần đầu solve trong 1–3 phút (Easy), 3–8 phút (Medium)</li>
+            <li><span class="task-check"></span>Adjust nếu quá dễ (thêm dead end) hoặc quá khó (bỏ bớt nhánh)</li>
+            <li><span class="task-check"></span>Final review: impossible link có "wow" moment không?</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Dependencies</div>
+          <ul class="dep-list">
+            <li>P6 phải hoàn thành — không tạo content khi chưa có editor</li>
+          </ul>
+        </div>
+
+        <div class="phase-card wide">
+          <div class="card-label">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>Level quá khó khiến người chơi quit — playtesting bên ngoài quan trọng hơn bất kỳ metric nào</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Level trông giống nhau về shape — vary silhouette, không chỉ vary số nhánh</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Optimal moves sai — BFS solver sẽ catch, nhưng vẫn verify thủ công</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         P8 — POLISH & SHIP
+    ══════════════════════════════════════ -->
+    <div class="phase" id="p8">
+      <div class="phase-dot" style="background:var(--p8)"></div>
+      <div class="phase-header">
+        <span class="phase-num" style="color:var(--p8)">Phase 8</span>
+        <span class="phase-name">Polish &amp; Ship Prep</span>
+        <span class="phase-duration">~5 days</span>
+      </div>
+      <div class="phase-body">
+        <div class="objective" style="border-color:var(--p8); background:var(--purple-bg)">
+          Final art pass, audio, VFX, performance profiling, và build targets. Ship một build sạch — không phải perfect, nhưng không có crashes và không có gameplay bugs.
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks — Visual Polish</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>Replace placeholder geometry bằng final art (node/edge meshes + materials)</li>
+            <li><span class="task-check"></span>Chapter color theme system (mỗi chapter một palette)</li>
+            <li><span class="task-check"></span>Goal node highlight + pulse animation</li>
+            <li><span class="task-check"></span>Win VFX: particle burst tại goal node</li>
+            <li><span class="task-check"></span>Cube glow/trail khi di chuyển (subtle)</li>
+            <li><span class="task-check"></span>Ambient background (gradient hoặc subtle texture)</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Tasks — Audio &amp; Build</div>
+          <ul class="task-list">
+            <li><span class="task-check"></span>SFX: cube slide, win chime, tap feedback</li>
+            <li><span class="task-check"></span>Ambient background music (loopable, zen)</li>
+            <li><span class="task-check"></span>AudioManager singleton (volume, mute)</li>
+            <li><span class="task-check"></span>Mobile performance profiling (target 60fps trên mid-range)</li>
+            <li><span class="task-check"></span>Profile & fix: draw calls, GC allocs trong gameplay loop</li>
+            <li><span class="task-check"></span>Build targets: Android (API 26+), iOS (14+)</li>
+            <li><span class="task-check"></span>App icon + splash screen</li>
+            <li><span class="task-check"></span>Player settings: bundle ID, version, orientation (portrait)</li>
+            <li><span class="task-check"></span>Smoke test build trên real device</li>
+          </ul>
+        </div>
+
+        <div class="phase-card">
+          <div class="card-label">Dependencies</div>
+          <ul class="dep-list">
+            <li>P5: UI hoàn chỉnh để polish animation</li>
+            <li>P7: Đủ levels để test progression</li>
+          </ul>
+          <div class="card-label" style="margin-top:16px">Risks</div>
+          <div class="risk-row"><span class="risk-pill risk-high">High</span>GC spike từ node instantiation — pool geometry, không destroy/create mỗi level</div>
+          <div class="risk-row"><span class="risk-pill risk-med">Med</span>Draw call quá cao trên mobile — dùng GPU instancing cho node/edge materials</div>
+          <div class="risk-row"><span class="risk-pill risk-low">Low</span>Audio latency trên Android — dùng AudioClip.LoadAudioData async</div>
+        </div>
+
+        <div class="phase-card wide">
+          <div class="card-label">Deliverables — Ship Criteria</div>
+          <ul class="deliverable-list">
+            <li><span class="del-icon" style="background:var(--p8)"></span>25 levels không có gameplay bugs</li>
+            <li><span class="del-icon" style="background:var(--p8)"></span>60 fps stable trên Android mid-range</li>
+            <li><span class="del-icon" style="background:var(--p8)"></span>Không crash trong 30 phút session</li>
+            <li><span class="del-icon" style="background:var(--p8)"></span>Build pass store submission requirements</li>
+            <li><span class="del-icon" style="background:var(--p8)"></span>Playtest feedback: "fun" rating &gt; 3.5/5 từ external testers</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /timeline -->
+
+</main>
+</div><!-- /shell -->
+
+<script>
+  // Active nav highlight
+  const sections = document.querySelectorAll('.phase');
+  const navLinks = document.querySelectorAll('nav a[href^="#p"]');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const id = e.target.getAttribute('id');
+        const a = document.querySelector(`nav a[href="#${id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => obs.observe(s));
+</script>

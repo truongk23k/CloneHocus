@@ -1,0 +1,1230 @@
+
+<title>Hocus Clone — Game Design Document</title>
+<meta name="description" content="Production Game Design Document for CloneHocus: gameplay loop, mechanics, level structure, win/lose, difficulty, camera, and level encoding.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #090B0F;
+    --surface:   #111522;
+    --surface2:  #181E2F;
+    --border:    #1C2236;
+    --border2:   #252D45;
+    --blue:      #4D7BF3;
+    --blue-dim:  #2A4799;
+    --blue-glow: rgba(77,123,243,0.12);
+    --red:       #E84E3A;
+    --teal:      #25C8B4;
+    --gold:      #F0B429;
+    --text:      #BDC7E2;
+    --muted:     #505A73;
+    --muted2:    #3A4260;
+    --white:     #E8EEF8;
+    --mono: 'Courier New', Courier, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── LAYOUT ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px;
+    display: flex;
+    align-items: baseline;
+    gap: 24px;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .header-title {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.04em;
+  }
+  .header-meta {
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+  .badge.live { border-color: var(--blue-dim); color: var(--blue); }
+
+  /* ── SIDEBAR ── */
+  nav {
+    grid-column: 1;
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    position: sticky;
+    top: 65px;
+    height: calc(100vh - 65px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .nav-section-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    padding: 14px 24px 6px;
+  }
+  nav a {
+    display: block;
+    padding: 7px 24px;
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    font-family: var(--sans);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  nav a:hover { color: var(--text); border-left-color: var(--border2); }
+  nav a.active { color: var(--blue); border-left-color: var(--blue); background: var(--blue-glow); }
+  .nav-sub { font-size: 12px; padding-left: 38px; }
+
+  /* ── MAIN CONTENT ── */
+  main {
+    grid-column: 2;
+    padding: 52px 60px;
+    max-width: 960px;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    padding-bottom: 64px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 64px;
+  }
+  .section:last-child { border-bottom: none; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::after {
+    content: '';
+    flex: 1;
+    max-width: 40px;
+    height: 1px;
+    background: var(--blue-dim);
+  }
+
+  h2 {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin-bottom: 20px;
+    line-height: 1.3;
+  }
+  h3 {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 32px 0 12px;
+  }
+  h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 20px 0 8px;
+    font-family: var(--mono);
+    letter-spacing: 0.03em;
+  }
+
+  p { margin-bottom: 14px; max-width: 68ch; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { color: var(--white); font-weight: 600; }
+  em { color: var(--teal); font-style: normal; }
+
+  ul, ol {
+    padding-left: 20px;
+    margin-bottom: 14px;
+    max-width: 68ch;
+  }
+  li { margin-bottom: 6px; }
+  li::marker { color: var(--muted2); }
+
+  /* ── CALLOUTS ── */
+  .callout {
+    border-left: 3px solid var(--blue);
+    background: var(--blue-glow);
+    padding: 14px 18px;
+    margin: 20px 0;
+    border-radius: 0 4px 4px 0;
+    max-width: 72ch;
+  }
+  .callout.warn { border-left-color: var(--gold); background: rgba(240,180,41,0.07); }
+  .callout.danger { border-left-color: var(--red); background: rgba(232,78,58,0.07); }
+  .callout .callout-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 6px;
+  }
+  .callout.warn .callout-label { color: var(--gold); }
+  .callout.danger .callout-label { color: var(--red); }
+  .callout p { max-width: none; margin: 0; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  thead tr { border-bottom: 1px solid var(--border2); }
+  th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 14px;
+    font-weight: 400;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface); }
+  .td-mono { font-family: var(--mono); font-size: 12.5px; color: var(--teal); }
+  .td-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── CODE ── */
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  code { font-family: var(--mono); font-size: 12.5px; color: var(--teal); }
+  pre code { color: inherit; font-size: inherit; }
+  .token-key { color: #7BAFF5; }
+  .token-str { color: #98D4A3; }
+  .token-num { color: var(--gold); }
+  .token-cmt { color: var(--muted); }
+  .token-type { color: var(--red); }
+
+  /* ── CARDS / GRID ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 18px;
+  }
+  .card-icon {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 6px;
+  }
+  .card p { font-size: 13px; margin: 0; max-width: none; color: var(--muted); }
+
+  /* ── LOOP DIAGRAM ── */
+  .loop-diagram {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+  .loop-step {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    padding: 12px 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    text-align: center;
+    min-width: 110px;
+    position: relative;
+  }
+  .loop-step .step-num {
+    font-size: 9px;
+    color: var(--blue);
+    letter-spacing: 0.15em;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .loop-arrow {
+    width: 28px;
+    flex-shrink: 0;
+    text-align: center;
+    color: var(--muted2);
+    font-size: 14px;
+  }
+  .loop-return {
+    width: 100%;
+    border-top: 1px dashed var(--border2);
+    margin-top: 8px;
+    padding-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+  }
+
+  /* ── DIFFICULTY CURVE ── */
+  .diff-track {
+    display: flex;
+    gap: 6px;
+    margin: 20px 0;
+    align-items: flex-end;
+    height: 80px;
+  }
+  .diff-bar {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    min-width: 28px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 4px;
+  }
+  .diff-bar span {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    writing-mode: vertical-lr;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+
+  /* ── CANVAS DIVIDER ── */
+  canvas.iso-divider {
+    width: 100%;
+    height: 48px;
+    margin: 0 0 36px;
+    opacity: 0.25;
+  }
+
+  /* ── STAT ROW ── */
+  .stat-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    padding: 14px 20px;
+    border-radius: 4px;
+    min-width: 100px;
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── TAG CHIPS ── */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 2px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+  .tag.blue { border-color: var(--blue-dim); color: var(--blue); background: var(--blue-glow); }
+  .tag.red { border-color: rgba(232,78,58,0.4); color: var(--red); background: rgba(232,78,58,0.07); }
+  .tag.teal { border-color: rgba(37,200,180,0.3); color: var(--teal); background: rgba(37,200,180,0.06); }
+  .tag.gold { border-color: rgba(240,180,41,0.3); color: var(--gold); background: rgba(240,180,41,0.06); }
+
+  /* ── ENCODING VISUAL ── */
+  .encoding-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  @media (max-width: 700px) {
+    .encoding-grid { grid-template-columns: 1fr; }
+  }
+  .encoding-block {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .encoding-block-header {
+    padding: 8px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border2);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .encoding-block-header .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+  .encoding-block pre { border: none; border-radius: 0; margin: 0; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+
+  /* ── FOCUS ── */
+  a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
+
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    nav { display: none; }
+    main { padding: 36px 24px; }
+    header { padding: 20px 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+
+<div class="shell">
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div>
+      <div class="header-eyebrow">Game Design Document</div>
+      <div class="header-title">CloneHocus</div>
+    </div>
+    <div class="header-meta">
+      <span class="badge">v0.1 — Draft</span>
+      <span class="badge">Unity 2022.3</span>
+      <span class="badge live">Rev. 2026-06-29</span>
+    </div>
+  </header>
+
+  <!-- ── SIDEBAR ── -->
+  <nav id="sidebar">
+    <div class="nav-section-label">Overview</div>
+    <a href="#overview">Game Overview</a>
+    <a href="#gameplay-loop">Gameplay Loop</a>
+
+    <div class="nav-section-label">Mechanics</div>
+    <a href="#core-mechanics">Core Mechanics</a>
+    <a href="#movement">Movement System</a>
+    <a href="#impossible-geo">Impossible Geometry</a>
+
+    <div class="nav-section-label">Design</div>
+    <a href="#level-structure">Level Structure</a>
+    <a href="#win-lose">Win / Lose Conditions</a>
+    <a href="#difficulty">Difficulty Progression</a>
+
+    <div class="nav-section-label">Systems</div>
+    <a href="#camera">Camera System</a>
+    <a href="#encoding">Level Encoding</a>
+    <a href="#scene-mgmt">Scene Management</a>
+    <a href="#ui">UI / UX</a>
+
+    <div class="nav-section-label">Reference</div>
+    <a href="#tech-notes">Technical Notes</a>
+    <a href="#glossary">Glossary</a>
+  </nav>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main>
+
+    <!-- ======================================
+         OVERVIEW
+    ======================================= -->
+    <section class="section" id="overview">
+      <div class="eyebrow">§ 1 — Overview</div>
+      <h2>Game Overview</h2>
+
+      <p><strong>CloneHocus</strong> is a minimalist isometric puzzle game built around <em>impossible geometry</em>. The player navigates a small cube along the edges of architecturally impossible structures — shapes inspired by Penrose triangles and Escher staircase illusions — that appear physically contradictory yet are fully traversable from the game's fixed camera angle.</p>
+
+      <p>The game is purely contemplative: no timers, no enemies, no health. The only challenge is spatial reasoning — understanding which paths connect, which are dead ends, and how the visual paradox of the structure routes to the goal.</p>
+
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">1</div><div class="stat-label">Input action</div></div>
+        <div class="stat"><div class="stat-value">ISO</div><div class="stat-label">Fixed camera</div></div>
+        <div class="stat"><div class="stat-value">∞</div><div class="stat-label">Retries</div></div>
+        <div class="stat"><div class="stat-value">0</div><div class="stat-label">Death states</div></div>
+      </div>
+
+      <div class="tags">
+        <span class="tag blue">Puzzle</span>
+        <span class="tag blue">Isometric</span>
+        <span class="tag teal">Zen / No Fail</span>
+        <span class="tag">Mobile-first</span>
+        <span class="tag">Single-player</span>
+        <span class="tag gold">Impossible Geometry</span>
+      </div>
+
+      <h3>Core Fantasy</h3>
+      <p>The player feels like they're solving a paradox. The moment they find the hidden path through an object that "shouldn't exist" is the core emotional beat — a quiet "aha" rather than an adrenaline spike.</p>
+
+      <div class="callout">
+        <div class="callout-label">Design Pillar</div>
+        <p>Every level must contain at least one connection that appears geometrically impossible from the isometric view. This is non-negotiable — it is the game's identity.</p>
+      </div>
+    </section>
+
+    <!-- ======================================
+         GAMEPLAY LOOP
+    ======================================= -->
+    <section class="section" id="gameplay-loop">
+      <div class="eyebrow">§ 2 — Gameplay Loop</div>
+      <h2>Gameplay Loop</h2>
+
+      <h3>Macro Loop (Session)</h3>
+      <div class="loop-diagram">
+        <div class="loop-step"><span class="step-num">01</span>Level Select</div>
+        <div class="loop-arrow">→</div>
+        <div class="loop-step"><span class="step-num">02</span>Load Level</div>
+        <div class="loop-arrow">→</div>
+        <div class="loop-step"><span class="step-num">03</span>Solve Puzzle</div>
+        <div class="loop-arrow">→</div>
+        <div class="loop-step"><span class="step-num">04</span>Win State</div>
+        <div class="loop-arrow">→</div>
+        <div class="loop-step"><span class="step-num">05</span>Next Level</div>
+      </div>
+      <div class="loop-return">↺ Player may return to level select or replay from step 03 at any time</div>
+
+      <h3>Micro Loop (Per Attempt)</h3>
+      <ol>
+        <li><strong>Orient</strong> — Player reads the shape, identifies the start node (highlighted) and goal node (colored endpoint).</li>
+        <li><strong>Hypothesize</strong> — Player traces a mental path from start to goal.</li>
+        <li><strong>Execute</strong> — Player taps adjacent segments to move the cube step by step.</li>
+        <li><strong>Dead End</strong> — If stuck, player can undo one step or tap the reset button to restart the level instantly (no penalty).</li>
+        <li><strong>Resolve</strong> — Cube reaches goal node → win animation plays → proceed or tap to advance.</li>
+      </ol>
+
+      <div class="callout warn">
+        <div class="callout-label">Key Design Decision</div>
+        <p>There is no undo limit and no move counter shown to the player during a solve. Move counting happens silently for star-rating post-solve (if star system is implemented). Never punish exploration.</p>
+      </div>
+
+      <h3>Retention Loop (Meta)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Hook</th><th>Mechanism</th><th>Frequency</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Progress</td><td>Levels unlock sequentially per chapter</td><td>Every level</td></tr>
+            <tr><td>Collection</td><td>Star rating per level (1–3, optional)</td><td>Every level</td></tr>
+            <tr><td>Aesthetic drip</td><td>New color themes unlock at chapter milestones</td><td>Every ~10 levels</td></tr>
+            <tr><td>Curiosity</td><td>Preview of next level's silhouette shown on win screen</td><td>Every level</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================
+         CORE MECHANICS
+    ======================================= -->
+    <section class="section" id="core-mechanics">
+      <div class="eyebrow">§ 3 — Mechanics</div>
+      <h2>Core Mechanics</h2>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">MECH_01</div>
+          <div class="card-title">Edge Traversal</div>
+          <p>The cube moves along edges of a graph. Every tap selects the next edge to traverse; the cube slides to the adjacent node.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">MECH_02</div>
+          <div class="card-title">Impossible Links</div>
+          <p>Certain edges connect nodes that are visually at different depths, creating apparent paradoxes that are the puzzle's challenge.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">MECH_03</div>
+          <div class="card-title">Dead Ends</div>
+          <p>Nodes with only one edge (leaf nodes) that are not the goal. Later levels use these to misdirect the player.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">MECH_04</div>
+          <div class="card-title">One-Way Loops</div>
+          <p>Cyclic paths in the graph that return the player to a previous position — used to create false "infinite" paths.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================
+         MOVEMENT SYSTEM
+    ======================================= -->
+    <section class="section" id="movement">
+      <div class="eyebrow">§ 3.1 — Movement</div>
+      <h2>Movement System</h2>
+
+      <h3>Input Model</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Platform</th><th>Input</th><th>Action</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Mobile</td><td class="td-mono">Tap on edge/node</td><td>Move to tapped node (if adjacent & valid)</td></tr>
+            <tr><td>Desktop</td><td class="td-mono">Left-click</td><td>Move to clicked node</td></tr>
+            <tr><td>Desktop</td><td class="td-mono">Arrow keys / WASD</td><td>Move in isometric direction</td></tr>
+            <tr><td>All</td><td class="td-mono">R / two-finger tap</td><td>Reset level</td></tr>
+            <tr><td>All</td><td class="td-mono">Z / swipe left</td><td>Undo last step</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Cube Animation</h3>
+      <p>The cube does not teleport — it <em>slides</em> along the edge in world space. The animation is a lerp from current node position to target node position over a fixed duration.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Parameter</th><th>Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Slide duration</td><td class="td-mono">0.18 s</td><td>Tune for feel; must never feel laggy</td></tr>
+            <tr><td>Easing</td><td class="td-mono">EaseInOut</td><td>Ease.InOutQuad recommended</td></tr>
+            <tr><td>Input during move</td><td class="td-mono">BLOCKED</td><td>Queue one input max; discard additional</td></tr>
+            <tr><td>Reset animation</td><td class="td-mono">Instant</td><td>No tween — reset must feel crisp</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Movement Validity</h3>
+      <p>A move is valid if and only if the target node is <strong>directly connected</strong> to the current node in the level graph. Visual proximity on screen is <em>never</em> used to determine validity — only graph adjacency. This is critical: two nodes may appear adjacent on screen but not be connected (this is part of the impossible geometry illusion).</p>
+
+      <div class="callout danger">
+        <div class="callout-label">Critical Rule</div>
+        <p>Never derive movement validity from rendered screen-space distance. Always use the graph edge list. Screen-space nearest-node selection is a common clone bug that breaks the impossibility illusion.</p>
+      </div>
+    </section>
+
+    <!-- ======================================
+         IMPOSSIBLE GEOMETRY
+    ======================================= -->
+    <section class="section" id="impossible-geo">
+      <div class="eyebrow">§ 3.2 — Impossible Geometry</div>
+      <h2>Impossible Geometry System</h2>
+
+      <p>The illusion is achieved by exploiting the <em>depth ambiguity</em> of isometric projection. In isometric view, the Y-axis (height) and Z-axis (depth) can appear identical at certain positions. Two nodes at different world-space heights look coplanar on screen when their screen-space coordinates match.</p>
+
+      <h3>The Core Trick</h3>
+      <p>Consider two nodes, A at world position <code>(0, 0, 0)</code> and B at <code>(2, 2, 0)</code>. In isometric projection, node B appears to be at the same height as a node C at <code>(2, 0, 2)</code>. An edge A→C therefore appears to be the same as A→B. A player who thinks they're "going straight" is actually changing height.</p>
+
+      <h3>Render Order (Painter's Algorithm)</h3>
+      <p>All geometry must be rendered using <strong>back-to-front sorting</strong> based on depth in isometric space. This ensures near objects occlude far objects correctly, maintaining the illusion. A broken render order immediately exposes the trick.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sort Key</th><th>Formula</th><th>Direction</th></tr></thead>
+          <tbody>
+            <tr><td>Isometric depth</td><td class="td-mono">x + y + z</td><td>Ascending (far first)</td></tr>
+            <tr><td>Tie-breaking</td><td class="td-mono">x - z</td><td>Ascending</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <div class="callout-label">Design Constraint</div>
+        <p>Levels must be designed so that no "impossible" connection is visually obvious as a height change. The camera angle must be exactly <strong>arctan(1/√2) ≈ 35.26°</strong> (true isometric) or <strong>30°</strong> (cabinet projection). Do not deviate.</p>
+      </div>
+    </section>
+
+    <!-- ======================================
+         LEVEL STRUCTURE
+    ======================================= -->
+    <section class="section" id="level-structure">
+      <div class="eyebrow">§ 4 — Level Design</div>
+      <h2>Level Structure</h2>
+
+      <h3>Level as Graph</h3>
+      <p>Every level is fundamentally a <em>directed or undirected graph</em> embedded in isometric 3D space. The player solves the graph traversal problem from start node to goal node.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Element</th><th>Definition</th><th>Visual</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Node</strong></td>
+              <td>A junction point. Cube can rest here.</td>
+              <td>Small square tile / corner block</td>
+            </tr>
+            <tr>
+              <td><strong>Edge</strong></td>
+              <td>A traversable path between two nodes.</td>
+              <td>Rectangular bar / beam</td>
+            </tr>
+            <tr>
+              <td><strong>Start Node</strong></td>
+              <td>Where the cube spawns. Exactly one per level.</td>
+              <td>White or neutral color tile</td>
+            </tr>
+            <tr>
+              <td><strong>Goal Node</strong></td>
+              <td>The win condition. Exactly one per level.</td>
+              <td>Colored tile (accent hue)</td>
+            </tr>
+            <tr>
+              <td><strong>Dead-end Node</strong></td>
+              <td>Leaf node, not goal. Used for misdirection.</td>
+              <td>Identical to normal node</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Level Composition Tiers</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tier</th><th>Nodes</th><th>Edges</th><th>Impossible Links</th><th>Dead Ends</th></tr></thead>
+          <tbody>
+            <tr><td class="td-label">Tutorial</td><td class="td-mono">4 – 6</td><td class="td-mono">4 – 6</td><td class="td-mono">1</td><td class="td-mono">0</td></tr>
+            <tr><td class="td-label">Easy</td><td class="td-mono">6 – 10</td><td class="td-mono">6 – 10</td><td class="td-mono">1 – 2</td><td class="td-mono">1 – 2</td></tr>
+            <tr><td class="td-label">Medium</td><td class="td-mono">10 – 16</td><td class="td-mono">10 – 18</td><td class="td-mono">2 – 3</td><td class="td-mono">2 – 4</td></tr>
+            <tr><td class="td-label">Hard</td><td class="td-mono">14 – 22</td><td class="td-mono">16 – 24</td><td class="td-mono">3 – 5</td><td class="td-mono">3 – 6</td></tr>
+            <tr><td class="td-label">Expert</td><td class="td-mono">20 – 30</td><td class="td-mono">22 – 35</td><td class="td-mono">4 – 7</td><td class="td-mono">4 – 8</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Chapter Organization</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Chapter</th><th>Levels</th><th>Theme / Shape</th><th>New Mechanic Introduced</th></tr></thead>
+          <tbody>
+            <tr><td>1 — Intro</td><td class="td-mono">1 – 10</td><td>L-shapes, simple beams</td><td>Basic traversal, first impossible link</td></tr>
+            <tr><td>2 — Loop</td><td class="td-mono">11 – 25</td><td>Closed loops, triangles</td><td>Cycles, false loops</td></tr>
+            <tr><td>3 — Tower</td><td class="td-mono">26 – 45</td><td>Multi-story vertical shapes</td><td>Height-jump impossible links</td></tr>
+            <tr><td>4 — Labyrinth</td><td class="td-mono">46 – 70</td><td>Dense branching structures</td><td>Multiple dead ends, misleading paths</td></tr>
+            <tr><td>5 — Paradox</td><td class="td-mono">71 – 100</td><td>Full Penrose / Necker forms</td><td>Multiple impossible links per level</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================
+         WIN / LOSE
+    ======================================= -->
+    <section class="section" id="win-lose">
+      <div class="eyebrow">§ 5 — Conditions</div>
+      <h2>Win / Lose Conditions</h2>
+
+      <h3>Win Condition</h3>
+      <p>The level is won when the player's cube <strong>enters the goal node</strong>. Win detection fires at the moment the cube's slide animation <em>completes</em> at the goal position (not on touch/click).</p>
+
+      <h4>Win Sequence</h4>
+      <ol>
+        <li>Cube animation completes at goal node</li>
+        <li>Goal node pulses (scale bounce, ~0.3 s)</li>
+        <li>Cube plays a victory idle (gentle float or glow)</li>
+        <li>Win panel slides in from bottom after 0.5 s delay</li>
+        <li>Stars are tallied (if move-count system is active)</li>
+        <li>"Next Level" button highlighted; tap to proceed</li>
+      </ol>
+
+      <h3>Lose Condition</h3>
+      <div class="callout danger">
+        <div class="callout-label">There Is No Lose State</div>
+        <p>The player cannot fail or die. There is no timer, no health, and no move limit shown to the player. Hocus is a <strong>zen puzzle game</strong> — the only state is "solved" or "in progress."</p>
+      </div>
+
+      <h3>Soft Reset</h3>
+      <p>At any point during a level, the player may reset. The cube instantly teleports back to the start node. There is no animation, no penalty, no confirmation dialog. Reset must feel as fast as possible — it is part of the gameplay feel, not a failure state.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>State</th><th>Trigger</th><th>Outcome</th></tr></thead>
+          <tbody>
+            <tr><td>Win</td><td>Cube enters goal node</td><td>Win sequence → next level unlock</td></tr>
+            <tr><td>Soft Reset</td><td>Tap reset / press R</td><td>Instant cube teleport to start</td></tr>
+            <tr><td>Undo</td><td>Tap undo / press Z</td><td>Cube slides back to previous node</td></tr>
+            <tr><td>Quit to Menu</td><td>Back button / ESC</td><td>Level progress discarded; no penalty</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================
+         DIFFICULTY PROGRESSION
+    ======================================= -->
+    <section class="section" id="difficulty">
+      <div class="eyebrow">§ 6 — Progression</div>
+      <h2>Difficulty Progression</h2>
+
+      <h3>Difficulty Axes</h3>
+      <p>Difficulty in Hocus is multi-dimensional. A level can be hard in different ways. Design each level by specifying its position on each axis:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Axis</th><th>Easy ←→ Hard</th><th>How it manifests</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Path Length</strong></td><td class="td-mono">3 – 5 nodes → 15 – 25 nodes</td><td>More steps required to reach goal</td></tr>
+            <tr><td><strong>Visual Density</strong></td><td class="td-mono">sparse → dense</td><td>More edges in view, harder to trace</td></tr>
+            <tr><td><strong>Impossible Link Count</strong></td><td class="td-mono">1 → 5+</td><td>More paradox points to parse</td></tr>
+            <tr><td><strong>Misdirection (Dead Ends)</strong></td><td class="td-mono">0 → 8</td><td>More plausible wrong paths</td></tr>
+            <tr><td><strong>Cycle Depth</strong></td><td class="td-mono">none → 3+ cycles</td><td>Harder to know if you've looped</td></tr>
+            <tr><td><strong>Silhouette Ambiguity</strong></td><td class="td-mono">distinct → symmetric</td><td>Shape looks same from multiple mental angles</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Progression Pacing Rule</h3>
+      <p>After every <strong>3 hard levels</strong>, insert at least <strong>1 easy level</strong> as a "breather." Difficulty should be a sawtooth wave, not a constant ramp. The player must never feel exhausted for more than 3 consecutive levels.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Level Band</th><th>Difficulty Target</th><th>New Mechanic?</th></tr></thead>
+          <tbody>
+            <tr><td class="td-mono">1 – 3</td><td>Tutorial</td><td>Yes — one new thing per level</td></tr>
+            <tr><td class="td-mono">4 – 10</td><td>Gradual ramp</td><td>Combine basics</td></tr>
+            <tr><td class="td-mono">11 – 25</td><td>Medium with spikes</td><td>Introduce cycles</td></tr>
+            <tr><td class="td-mono">26 – 50</td><td>Hard with breathers</td><td>Multi-impossible links</td></tr>
+            <tr><td class="td-mono">51 – 100</td><td>Hard / Expert</td><td>All axes combined</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Optional Star Rating</h3>
+      <p>If a star-rating system is included, it should be based on <strong>move count</strong> relative to the optimal solution. Stars are revealed <em>after</em> solving, never shown as a goal during solving (would create pressure that breaks the zen feel).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Stars</th><th>Moves Used</th></tr></thead>
+          <tbody>
+            <tr><td class="td-mono">⭑⭑⭑</td><td>≤ optimal + 0</td></tr>
+            <tr><td class="td-mono">⭑⭑</td><td>≤ optimal + 3</td></tr>
+            <tr><td class="td-mono">⭑</td><td>Any solve</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================
+         CAMERA SYSTEM
+    ======================================= -->
+    <section class="section" id="camera">
+      <div class="eyebrow">§ 7 — Camera</div>
+      <h2>Camera System</h2>
+
+      <div class="callout danger">
+        <div class="callout-label">Non-Negotiable Constraint</div>
+        <p>The camera <strong>never rotates, never pans, never zooms during gameplay</strong>. The entire impossibility illusion depends on a single, fixed viewing angle. Any camera movement would instantly reveal the trick.</p>
+      </div>
+
+      <h3>Projection Type</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Parameter</th><th>Value</th><th>Rationale</th></tr></thead>
+          <tbody>
+            <tr><td>Projection</td><td class="td-mono">Orthographic</td><td>No perspective foreshortening — required for illusion</td></tr>
+            <tr><td>Vertical angle</td><td class="td-mono">35.264° (arctan 1/√2)</td><td>True isometric — equal visual weight on all 3 axes</td></tr>
+            <tr><td>Horizontal rotation</td><td class="td-mono">45°</td><td>Faces diagonal to screen edges</td></tr>
+            <tr><td>Unity Euler</td><td class="td-mono">X: 35.264, Y: 45, Z: 0</td><td>Set in Camera transform</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Camera Framing</h3>
+      <p>The camera frames each level so the entire structure fits within <strong>80% of the screen</strong> with equal padding on all sides. This is calculated at level load based on the bounding box of all nodes.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Step</th><th>Operation</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Compute world-space AABB of all nodes</td></tr>
+            <tr><td>2</td><td>Project AABB corners to screen space</td></tr>
+            <tr><td>3</td><td>Fit orthographic size so projected bounds × 0.8 = screen size</td></tr>
+            <tr><td>4</td><td>Center camera on AABB center (projected)</td></tr>
+            <tr><td>5</td><td>Lerp to final position over 0.35 s on level load</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Camera Script Interface</h3>
+      <pre><code><span class="token-type">public class</span> <span class="token-key">IsometricCamera</span> : MonoBehaviour
+{
+    <span class="token-cmt">// Set in Unity Inspector</span>
+    <span class="token-type">public</span> <span class="token-key">float</span> fitPadding = <span class="token-num">0.8f</span>;
+    <span class="token-type">public</span> <span class="token-key">float</span> lerpDuration = <span class="token-num">0.35f</span>;
+    <span class="token-type">public</span> <span class="token-key">AnimationCurve</span> lerpCurve;
+
+    <span class="token-cmt">// Called by LevelLoader after instantiating a level</span>
+    <span class="token-type">public void</span> <span class="token-key">FitToLevel</span>(LevelGraph graph);
+
+    <span class="token-cmt">// Instant snap, used by level editor</span>
+    <span class="token-type">public void</span> <span class="token-key">SnapToLevel</span>(LevelGraph graph);
+}</code></pre>
+    </section>
+
+    <!-- ======================================
+         LEVEL ENCODING
+    ======================================= -->
+    <section class="section" id="encoding">
+      <div class="eyebrow">§ 8 — Encoding</div>
+      <h2>Level Encoding System</h2>
+
+      <p>Levels are stored as <strong>JSON ScriptableObjects</strong>. Each level is a graph: a list of nodes with world-space positions and a list of directed or undirected edges between them, plus metadata.</p>
+
+      <h3>Data Schema</h3>
+      <div class="encoding-grid">
+        <div class="encoding-block">
+          <div class="encoding-block-header">
+            <span class="dot" style="background:#4D7BF3"></span>
+            LevelData.cs — ScriptableObject
+          </div>
+          <pre><code><span class="token-type">[CreateAssetMenu]</span>
+<span class="token-type">public class</span> <span class="token-key">LevelData</span> : ScriptableObject
+{
+    <span class="token-type">public</span> <span class="token-key">string</span>   id;
+    <span class="token-type">public</span> <span class="token-key">string</span>   displayName;
+    <span class="token-type">public</span> <span class="token-key">int</span>      chapter;
+    <span class="token-type">public</span> <span class="token-key">int</span>      orderInChapter;
+    <span class="token-type">public</span> <span class="token-key">int</span>      optimalMoves;
+
+    <span class="token-type">public</span> NodeData[] nodes;
+    <span class="token-type">public</span> EdgeData[] edges;
+    <span class="token-type">public</span> <span class="token-key">int</span>      startNodeId;
+    <span class="token-type">public</span> <span class="token-key">int</span>      goalNodeId;
+}
+
+[<span class="token-type">Serializable</span>]
+<span class="token-type">public struct</span> <span class="token-key">NodeData</span>
+{
+    <span class="token-type">public</span> <span class="token-key">int</span>     id;
+    <span class="token-type">public</span> Vector3 worldPos;  <span class="token-cmt">// isometric grid position</span>
+}
+
+[<span class="token-type">Serializable</span>]
+<span class="token-type">public struct</span> <span class="token-key">EdgeData</span>
+{
+    <span class="token-type">public</span> <span class="token-key">int</span> from;
+    <span class="token-type">public</span> <span class="token-key">int</span> to;
+    <span class="token-type">public</span> <span class="token-key">bool</span> bidirectional;
+}</code></pre>
+        </div>
+        <div class="encoding-block">
+          <div class="encoding-block-header">
+            <span class="dot" style="background:#25C8B4"></span>
+            level_001.json — Serialized Example
+          </div>
+          <pre><code>{
+  <span class="token-key">"id"</span>: <span class="token-str">"ch1_lv001"</span>,
+  <span class="token-key">"displayName"</span>: <span class="token-str">"First Step"</span>,
+  <span class="token-key">"chapter"</span>: <span class="token-num">1</span>,
+  <span class="token-key">"orderInChapter"</span>: <span class="token-num">1</span>,
+  <span class="token-key">"optimalMoves"</span>: <span class="token-num">4</span>,
+  <span class="token-key">"startNodeId"</span>: <span class="token-num">0</span>,
+  <span class="token-key">"goalNodeId"</span>: <span class="token-num">3</span>,
+  <span class="token-key">"nodes"</span>: [
+    { <span class="token-key">"id"</span>: <span class="token-num">0</span>, <span class="token-key">"worldPos"</span>: [<span class="token-num">0</span>,<span class="token-num">0</span>,<span class="token-num">0</span>] },
+    { <span class="token-key">"id"</span>: <span class="token-num">1</span>, <span class="token-key">"worldPos"</span>: [<span class="token-num">1</span>,<span class="token-num">0</span>,<span class="token-num">0</span>] },
+    { <span class="token-key">"id"</span>: <span class="token-num">2</span>, <span class="token-key">"worldPos"</span>: [<span class="token-num">1</span>,<span class="token-num">1</span>,<span class="token-num">0</span>] },
+    { <span class="token-key">"id"</span>: <span class="token-num">3</span>, <span class="token-key">"worldPos"</span>: [<span class="token-num">0</span>,<span class="token-num">2</span>,<span class="token-num">0</span>] }
+  ],
+  <span class="token-key">"edges"</span>: [
+    { <span class="token-key">"from"</span>: <span class="token-num">0</span>, <span class="token-key">"to"</span>: <span class="token-num">1</span>, <span class="token-key">"bidirectional"</span>: <span class="token-num">true</span> },
+    { <span class="token-key">"from"</span>: <span class="token-num">1</span>, <span class="token-key">"to"</span>: <span class="token-num">2</span>, <span class="token-key">"bidirectional"</span>: <span class="token-num">true</span> },
+    { <span class="token-key">"from"</span>: <span class="token-num">2</span>, <span class="token-key">"to"</span>: <span class="token-num">3</span>, <span class="token-key">"bidirectional"</span>: <span class="token-num">true</span> }
+  ]
+}</code></pre>
+        </div>
+      </div>
+
+      <h3>Compact String Encoding (Optional — for URL sharing / QR)</h3>
+      <p>For level sharing features, levels can be encoded as a compact string. Format: <code>NODE_COUNT:EDGE_LIST:START:GOAL:POSITIONS</code></p>
+      <pre><code><span class="token-cmt">// Format: N|x,y,z;x,y,z;...|a-b,c-d,...|start|goal</span>
+<span class="token-cmt">// Example: 4 nodes, 3 edges, start=0, goal=3</span>
+<span class="token-str">"4|0,0,0;1,0,0;1,1,0;0,2,0|0-1,1-2,2-3|0|3"</span>
+
+<span class="token-cmt">// Parsing utility</span>
+<span class="token-type">public static</span> LevelData <span class="token-key">FromCompactString</span>(<span class="token-key">string</span> encoded);
+<span class="token-type">public static</span> <span class="token-key">string</span>    <span class="token-key">ToCompactString</span>(LevelData data);</code></pre>
+
+      <h3>Asset Folder Convention</h3>
+      <pre><code>Assets/
+  Levels/
+    Chapter01/
+      ch1_lv001.asset   <span class="token-cmt">// LevelData ScriptableObject</span>
+      ch1_lv002.asset
+      ...
+    Chapter02/
+    ...
+  LevelRegistry.asset   <span class="token-cmt">// Ordered list of all LevelData assets</span></code></pre>
+
+      <h3>LevelRegistry</h3>
+      <p>A single <code>LevelRegistry</code> ScriptableObject holds an ordered array of all <code>LevelData</code> references. This is the single source of truth for chapter/level ordering. Adding a new level = add asset + drag into registry array.</p>
+    </section>
+
+    <!-- ======================================
+         SCENE MANAGEMENT
+    ======================================= -->
+    <section class="section" id="scene-mgmt">
+      <div class="eyebrow">§ 9 — Scenes</div>
+      <h2>Scene Management</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scene</th><th>Build Index</th><th>Content</th></tr></thead>
+          <tbody>
+            <tr><td><code>Bootstrap</code></td><td class="td-mono">0</td><td>Persistent singletons: GameManager, AudioManager, SaveSystem. Loads immediately, never unloaded.</td></tr>
+            <tr><td><code>MainMenu</code></td><td class="td-mono">1</td><td>Title screen, chapter select, settings.</td></tr>
+            <tr><td><code>Game</code></td><td class="td-mono">2</td><td>Level gameplay. LevelLoader instantiates level prefab at runtime from LevelData asset.</td></tr>
+            <tr><td><code>LevelComplete</code></td><td class="td-mono">—</td><td>Not a separate scene. Handled as an overlay UI canvas in Game scene.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Scene Transition Flow</h3>
+      <pre><code><span class="token-cmt">// Bootstrap → MainMenu (auto on startup)</span>
+SceneManager.LoadScene(<span class="token-str">"MainMenu"</span>);
+
+<span class="token-cmt">// MainMenu → Game (player taps a level)</span>
+GameManager.Instance.LoadLevel(levelData);  <span class="token-cmt">// stores ref, then:</span>
+SceneManager.LoadScene(<span class="token-str">"Game"</span>);            <span class="token-cmt">// Game scene reads GameManager.CurrentLevel</span>
+
+<span class="token-cmt">// Win → Next Level (in-scene, no scene reload)</span>
+LevelLoader.LoadLevel(nextLevelData);        <span class="token-cmt">// destroy current, instantiate next</span>
+
+<span class="token-cmt">// Game → MainMenu</span>
+SceneManager.LoadScene(<span class="token-str">"MainMenu"</span>);</code></pre>
+    </section>
+
+    <!-- ======================================
+         UI
+    ======================================= -->
+    <section class="section" id="ui">
+      <div class="eyebrow">§ 10 — UI / UX</div>
+      <h2>UI / UX Design</h2>
+
+      <h3>In-Game HUD</h3>
+      <p>The HUD is deliberately minimal. During active gameplay, only these elements are visible:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Element</th><th>Position</th><th>Always Visible?</th></tr></thead>
+          <tbody>
+            <tr><td>Level name / number</td><td>Top center</td><td>Yes</td></tr>
+            <tr><td>Reset button</td><td>Top right</td><td>Yes</td></tr>
+            <tr><td>Undo button</td><td>Top right (next to reset)</td><td>Yes</td></tr>
+            <tr><td>Menu button</td><td>Top left</td><td>Yes</td></tr>
+            <tr><td>Move counter</td><td>Bottom center</td><td>Hidden (show only post-win)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-label">UX Rule</div>
+        <p>Never show the move counter during an active solve. Showing it creates cognitive pressure and breaks the zen experience. Reveal it only on the win screen as a curiosity, not a judgment.</p>
+      </div>
+
+      <h3>Win Panel</h3>
+      <p>Slides in from bottom after a 0.5 s delay. Contents:</p>
+      <ul>
+        <li>Level name</li>
+        <li>Stars earned (if star system active)</li>
+        <li>Move count (shown as "You took N steps")</li>
+        <li>"Next Level" button (primary CTA)</li>
+        <li>"Replay" button (secondary)</li>
+        <li>"Levels" button (tertiary, returns to chapter select)</li>
+      </ul>
+    </section>
+
+    <!-- ======================================
+         TECH NOTES
+    ======================================= -->
+    <section class="section" id="tech-notes">
+      <div class="eyebrow">§ 11 — Technical</div>
+      <h2>Technical Notes</h2>
+
+      <h3>Critical Implementation Sequence</h3>
+      <ol>
+        <li><strong>Graph runtime</strong> — Implement <code>LevelGraph</code> adjacency list + pathfinding (BFS for solver/validation)</li>
+        <li><strong>Isometric renderer</strong> — Correct orthographic camera + painter's algorithm sort</li>
+        <li><strong>LevelData ScriptableObject</strong> + LevelRegistry</li>
+        <li><strong>CubeController</strong> — Input → graph traversal → animation</li>
+        <li><strong>LevelLoader</strong> — Instantiate level geometry from LevelData</li>
+        <li><strong>Win detection</strong></li>
+        <li><strong>Level editor tooling</strong> (in-engine) — critical for content velocity</li>
+      </ol>
+
+      <h3>Level Validation Rules</h3>
+      <p>Every level asset must pass automated validation before it can be shipped. The validator runs in the Unity Editor and is triggered on asset save.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rule</th><th>Check</th><th>Severity</th></tr></thead>
+          <tbody>
+            <tr><td>Reachable goal</td><td>BFS from start reaches goal</td><td class="tag red" style="display:inline-block">Error</td></tr>
+            <tr><td>Single start</td><td>Exactly one startNodeId</td><td class="tag red" style="display:inline-block">Error</td></tr>
+            <tr><td>Single goal</td><td>Exactly one goalNodeId</td><td class="tag red" style="display:inline-block">Error</td></tr>
+            <tr><td>Optimal moves set</td><td>optimalMoves > 0</td><td class="tag gold" style="display:inline-block">Warning</td></tr>
+            <tr><td>Has impossible link</td><td>≥1 edge where nodes differ only in height (y)</td><td class="tag gold" style="display:inline-block">Warning</td></tr>
+            <tr><td>No duplicate nodes</td><td>All node IDs unique</td><td class="tag red" style="display:inline-block">Error</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Save System</h3>
+      <p>Progress is persisted using <code>PlayerPrefs</code> for simplicity in early development. Key format: <code>level_{id}_solved</code> (bool), <code>level_{id}_stars</code> (int 0–3).</p>
+
+      <div class="callout">
+        <div class="callout-label">Upgrade Path</div>
+        <p>If cloud save is needed later, abstract save calls behind an <code>ISaveProvider</code> interface from day one so <code>PlayerPrefs</code> can be swapped for a cloud backend without touching game logic.</p>
+      </div>
+    </section>
+
+    <!-- ======================================
+         GLOSSARY
+    ======================================= -->
+    <section class="section" id="glossary">
+      <div class="eyebrow">§ 12 — Reference</div>
+      <h2>Glossary</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Node</strong></td><td>A junction point in the level graph where the cube can rest.</td></tr>
+            <tr><td><strong>Edge</strong></td><td>A traversable connection between two nodes.</td></tr>
+            <tr><td><strong>Impossible Link</strong></td><td>An edge that connects nodes which appear visually disconnected due to the isometric depth illusion.</td></tr>
+            <tr><td><strong>Dead End</strong></td><td>A leaf node that is not the goal — used to misdirect the player.</td></tr>
+            <tr><td><strong>Painter's Algorithm</strong></td><td>Rendering back-to-front by depth to achieve correct occlusion in orthographic isometric view.</td></tr>
+            <tr><td><strong>Isometric Depth</strong></td><td>The sort value <code>x + y + z</code> used to determine render order.</td></tr>
+            <tr><td><strong>LevelData</strong></td><td>A ScriptableObject asset defining all nodes, edges, and metadata for one level.</td></tr>
+            <tr><td><strong>LevelRegistry</strong></td><td>A ScriptableObject that holds the ordered list of all LevelData assets.</td></tr>
+            <tr><td><strong>LevelGraph</strong></td><td>The runtime representation of a LevelData — an adjacency list used for traversal logic.</td></tr>
+            <tr><td><strong>Optimal Moves</strong></td><td>The minimum number of edge traversals required to reach the goal from the start.</td></tr>
+            <tr><td><strong>Zen Mode</strong></td><td>The design philosophy: no timers, no fail states, no pressure mechanics.</td></tr>
+            <tr><td><strong>Cabinet Projection</strong></td><td>Alternative 30° isometric variant; less "true" but more common in games. Avoid unless art direction requires it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // ── ACTIVE NAV HIGHLIGHTING ──
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('nav a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const id = entry.target.getAttribute('id');
+        const active = document.querySelector(`nav a[href="#${id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  // ── DIFFICULTY BARS ──
+  // (visual only, no functional purpose)
+</script>

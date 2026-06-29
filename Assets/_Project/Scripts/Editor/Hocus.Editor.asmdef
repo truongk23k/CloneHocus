@@ -1,0 +1,18 @@
+{
+    "name": "Hocus.Editor",
+    "rootNamespace": "Hocus.Editor",
+    "references": [
+        "Hocus.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

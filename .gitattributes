@@ -1,0 +1,70 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Source code
+*.cs      text eol=lf
+*.md      text eol=lf
+*.json    text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.xml     text eol=lf
+*.txt     text eol=lf
+*.html    text eol=lf
+*.shader  text eol=lf
+*.cginc   text eol=lf
+*.hlsl    text eol=lf
+
+# Unity binary assets
+*.unity     binary
+*.prefab    binary
+*.asset     binary
+*.mat       binary
+*.meta      binary
+*.controller binary
+*.anim      binary
+*.overrideController binary
+*.physicMaterial binary
+*.physicsMaterial2D binary
+*.playable  binary
+*.mask      binary
+*.brush     binary
+*.flare     binary
+*.fontsettings binary
+*.guiskin   binary
+*.lighting  binary
+*.preset    binary
+*.shadervariants binary
+*.spriteatlas binary
+*.terrainlayer binary
+
+# Image files
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.psd   binary
+*.tga   binary
+*.tif   binary
+*.tiff  binary
+*.bmp   binary
+*.exr   binary
+*.hdr   binary
+
+# 3D model files
+*.fbx   binary
+*.obj   binary
+*.3ds   binary
+*.dae   binary
+*.blend binary
+
+# Audio files
+*.mp3   binary
+*.wav   binary
+*.ogg   binary
+*.aiff  binary
+*.aif   binary
+
+# Video files
+*.mp4   binary
+*.mov   binary
+*.avi   binary
